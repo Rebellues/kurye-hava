@@ -1,4 +1,4 @@
-name: APK oluştur
+name: APK ve AAB oluştur
 on:
   push:
     branches: [ main ]
@@ -17,22 +17,28 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: '8.13'
       - name: İmza anahtarını hazırla
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
         run: |
           if [ -z "$KEYSTORE_B64" ]; then echo "KEYSTORE_B64 eksik"; exit 1; fi
           echo "$KEYSTORE_B64" | base64 -d > $RUNNER_TEMP/kuryecep.jks
-      - run: gradle assembleDebug --no-daemon
+      - name: APK (telefona kurulum) ve AAB (Google Play) derle
+        run: gradle assembleDebug bundleRelease --no-daemon
         working-directory: kurye-hava
         env:
           KC_KEYSTORE: ${{ runner.temp }}/kuryecep.jks
           KC_STORE_PASS: ${{ secrets.KEYSTORE_PASS }}
           KC_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-      - run: cp kurye-hava/app/build/outputs/apk/debug/app-debug.apk KuryeCep.apk
+      - run: |
+          cp kurye-hava/app/build/outputs/apk/debug/app-debug.apk KuryeVizor.apk
+          cp kurye-hava/app/build/outputs/bundle/release/app-release.aab KuryeVizor-Play.aab
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v3.${{ github.run_number }}
-          name: KuryeCep 3.${{ github.run_number }}
-          files: KuryeCep.apk
+          name: KuryeVizör 3.${{ github.run_number }}
+          files: |
+            KuryeVizor.apk
+            KuryeVizor-Play.aab
+            
